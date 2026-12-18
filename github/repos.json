@@ -1,0 +1,14 @@
+{
+  "topic": "采购/供应商管理系统 + 静态站搜索",
+  "collectedAt": "2026-12-18",
+  "repos": [
+    { "name": "0xyz-exe/openprocure", "url": "https://github.com/0xyz-exe/openprocure", "stars": null, "stack": "Next.js/TypeScript", "use": "参考模块划分与供应商档案字段；未采用代码" },
+    { "name": "EHEWON/ecp-purchasing", "url": "https://github.com/EHEWON/ecp-purchasing", "stars": null, "stack": "Spring Boot + Vue", "use": "参考中文采购系统信息架构；未采用代码" },
+    { "name": "chenchiren/wuzi-admin", "url": "https://github.com/chenchiren/wuzi-admin", "stars": null, "stack": "Spring Boot 3 + Vue 3 + MySQL", "use": "参考台账字段与中文命名" },
+    { "name": "barryzhang-cn/supplier-quote", "url": "https://github.com/barryzhang-cn/supplier-quote", "stars": null, "stack": "Vite+React+Express+Drizzle+PG", "use": "参考比价表设计" },
+    { "name": "ishandutta2007/Awesome-Procurement-Software", "url": "https://github.com/ishandutta2007/Awesome-Procurement-Software", "stars": null, "stack": "awesome list", "use": "功能清单核对" },
+    { "name": "krisk/Fuse", "url": "https://github.com/krisk/Fuse", "stars": null, "stack": "JS", "use": "模糊搜索思路，自写原生实现" },
+    { "name": "olivernn/lunr.js", "url": "https://github.com/olivernn/lunr.js", "stars": null, "stack": "JS", "use": "静态搜索索引思路" },
+    { "name": "tinysearch/tinysearch", "url": "https://github.com/tinysearch/tinysearch", "stars": null, "stack": "Rust/WASM", "use": "构建期索引方案参考（未采用）" }
+  ]
+}

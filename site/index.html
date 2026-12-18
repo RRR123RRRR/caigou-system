@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#8c1c13">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="瑞呈采购">
+<meta name="description" content="深圳市瑞呈礼品有限公司 · 采购价格与供应商查询系统">
+<title>瑞呈采购系统 · 深圳市瑞呈礼品有限公司</title>
+<link rel="icon" href="assets/img/favicon.png">
+<link rel="apple-touch-icon" href="assets/img/logo.jpg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<!-- 顶栏 -->
+<header class="topbar">
+  <a class="brand" href="#/search">
+    <img class="brand-logo" src="assets/img/logo.jpg" alt="瑞呈礼品">
+    <span class="brand-text">
+      <span class="brand-title">瑞呈采购</span>
+      <span class="brand-sub">深圳市瑞呈礼品有限公司</span>
+    </span>
+  </a>
+  <nav class="nav" id="topnav">
+    <a href="#/search" data-nav="search">搜产品</a>
+    <a href="#/suppliers" data-nav="suppliers">供应商</a>
+    <a href="#/products" data-nav="products">价格库</a>
+    <a href="#/list" data-nav="list">询价清单</a>
+    <a href="#/admin" data-nav="admin">管理</a>
+  </nav>
+  <div class="top-actions">
+    <button class="icon-btn" id="btnAdmin" title="管理" aria-label="管理">⚙</button>
+  </div>
+</header>
+
+<!-- 主内容 -->
+<main class="page" id="app">
+  <div class="loading"><div class="spin"></div><span>正在加载价格库…</span></div>
+</main>
+
+<!-- 底部（手机）导航 -->
+<nav class="tabbar" id="tabbar">
+  <a href="#/search" data-nav="search"><span class="ti">⌕</span><span>搜索</span></a>
+  <a href="#/suppliers" data-nav="suppliers"><span class="ti">🏢</span><span>供应商</span></a>
+  <a href="#/products" data-nav="products"><span class="ti">🏷</span><span>价格库</span></a>
+  <a href="#/list" data-nav="list"><span class="ti">📋</span><span>清单</span></a>
+  <a href="#/fav" data-nav="fav"><span class="ti">★</span><span>常用</span></a>
+</nav>
+
+<div id="sheetRoot"></div>
+<div class="toast" id="toast"></div>
+
+<!-- 登录门 -->
+<div class="gate hide" id="gate">
+  <div class="gate-card">
+    <img class="gate-logo" src="assets/img/logo.jpg" alt="瑞呈礼品">
+    <h2>瑞呈采购系统</h2>
+    <p>瑞气盈门 · 呈献祥福</p>
+    <form id="gateForm" autocomplete="off">
+      <input type="password" id="gatePw" placeholder="请输入访问密码" autocomplete="current-password" inputmode="text">
+      <div class="err" id="gateErr"></div>
+      <button type="submit" class="btn red block">进入系统</button>
+    </form>
+    <div class="hint">仅限公司内部使用 · 一次登录，30 天内免密码<br>忘记密码请联系管理员 / 查看 docs/04_使用说明.md</div>
+  </div>
+</div>
+
+<script src="assets/js/app.js"></script>
+</body>
+</html>

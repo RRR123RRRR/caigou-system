@@ -1,0 +1,48 @@
+{
+ "siteTitle": "瑞呈采购系统",
+ "company": {
+  "name": "深圳市瑞呈礼品有限公司",
+  "taxNo": "91440300MAK6HQ3T9F",
+  "contact": "尹鹏途",
+  "phone": "17788863305",
+  "address": "广东省深圳市宝安区松岗街道金信中心",
+  "note": "企业礼品定制（瑞气盈门 · 呈献祥福）"
+ },
+ "productCount": 4916,
+ "supplierCount": 16,
+ "priceSuppliers": [
+  "ZGA",
+  "上海宸祥",
+  "上海泽洪",
+  "利丰",
+  "勿一",
+  "富安娜",
+  "本一物",
+  "水晶贵族",
+  "燕之屋"
+ ],
+ "topCategories": [
+  "野兽派-香氛个护",
+  "保温杯",
+  "茶花居家日用",
+  "家纺床品",
+  "家清个护-单品",
+  "米面粮油-单品",
+  "飞剑钛杯",
+  "德世朗",
+  "玻璃杯",
+  "经典商务套装",
+  "中粮系列",
+  "歌帝梵",
+  "姚朵朵",
+  "燕之坊",
+  "美菱小家电",
+  "米面粮油"
+ ],
+ "updatedAt": "2026-12-18",
+ "repo": "RRR123RRRR/caigou-system",
+ "dataFiles": [
+  "assets/data/products.json",
+  "assets/data/suppliers.json"
+ ]
+}
