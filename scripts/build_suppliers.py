@@ -91,7 +91,43 @@ SUPPLIERS = [
 ]
 
 
+def merge_ledger_suppliers():
+    """把《瑞呈订单台账系统1218.xlsx》里实际下单的供应商（供应商公司列）并入档案。"""
+    op = os.path.join(DATA, "orders.json")
+    if not os.path.exists(op):
+        return
+    orders = json.load(open(op, encoding="utf-8"))
+    agg = {}
+    for o in orders:
+        name = (o.get("supplier") or "").strip()
+        if not name:
+            continue
+        a = agg.setdefault(name, {"n": 0, "cost": 0.0, "prods": []})
+        a["n"] += 1
+        a["cost"] += (o.get("amount") or 0)
+        if o.get("product") and o["product"] not in a["prods"]:
+            a["prods"].append(o["product"])
+    existing = {s["name"]: s for s in SUPPLIERS}
+    nxt = 17
+    for name, a in sorted(agg.items(), key=lambda kv: -kv[1]["cost"]):
+        tail = "台账实采 %d 笔，累计采购 ¥%s；涉及：%s" % (a["n"], format(round(a["cost"]), ","), "、".join(a["prods"][:6]))
+        if name in existing:
+            s0 = existing[name]
+            s0["note"] = ((s0.get("note") or "") + " " + tail).strip()
+            s0["ordersCount"] = a["n"]
+            s0["ordersCost"] = round(a["cost"], 2)
+            continue
+        sid = "S%03d" % nxt
+        nxt += 1
+        SUPPLIERS.append(dict(id=sid, name=name, short=name[:6], type="实际下单供应商", category="台账实采（见订单台账）",
+                              contact="", phone="", taxNo="", address="", bank="", account="", terms="", taxType="",
+                              priceNote="实际成交采购价见「订单台账」",
+                              note=tail, src="D:/gpt/caigou/瑞呈订单台账系统1218.xlsx（成本明细表·供应商公司列）",
+                              ordersCount=a["n"], ordersCost=round(a["cost"], 2)))
+
+
 def main():
+    merge_ledger_suppliers()
     products = json.load(open(os.path.join(DATA, "products.json"), encoding="utf-8"))
     cnt = collections.Counter(p["supplier"] for p in products)
     cats = collections.defaultdict(set)
@@ -116,14 +152,21 @@ def main():
     }
     suppliers_names = sorted(c for c in cnt)
     catsAll = collections.Counter(p["category"] for p in products)
+    os_path = os.path.join(DATA, "orders_stats.json")
+    ost = json.load(open(os_path, encoding="utf-8")) if os.path.exists(os_path) else {}
     meta = {
         "siteTitle": "瑞呈采购系统",
+        "orderCount": ost.get("orderCount", 0),
+        "orderCost": ost.get("totalCost", 0),
+        "orderSale": ost.get("totalSale", 0),
+        "orderProfit": ost.get("grossProfit", 0),
         "company": company,
         "productCount": len(products),
         "supplierCount": len(SUPPLIERS),
         "priceSuppliers": suppliers_names,
         "topCategories": [c for c, _ in [(c, n) for c, n in catsAll.most_common(60) if len(c) <= 8 and not c.endswith("表")]][:16],
         "updatedAt": "2026-12-18",
+        "dataFiles": ["assets/data/products.json", "assets/data/suppliers.json", "assets/data/orders.json"],
         "repo": "RRR123RRRR/caigou-system",
         "dataFiles": ["assets/data/products.json", "assets/data/suppliers.json"],
     }

@@ -1,5 +1,9 @@
 {
  "siteTitle": "瑞呈采购系统",
+ "orderCount": 88,
+ "orderCost": 3095449.55,
+ "orderSale": 5852088.16,
+ "orderProfit": 2756638.61,
  "company": {
   "name": "深圳市瑞呈礼品有限公司",
   "taxNo": "91440300MAK6HQ3T9F",
@@ -9,7 +13,7 @@
   "note": "企业礼品定制（瑞气盈门 · 呈献祥福）"
  },
  "productCount": 4916,
- "supplierCount": 16,
+ "supplierCount": 31,
  "priceSuppliers": [
   "ZGA",
   "上海宸祥",
@@ -40,9 +44,9 @@
   "米面粮油"
  ],
  "updatedAt": "2026-12-18",
- "repo": "RRR123RRRR/caigou-system",
  "dataFiles": [
   "assets/data/products.json",
   "assets/data/suppliers.json"
- ]
+ ],
+ "repo": "RRR123RRRR/caigou-system"
 }

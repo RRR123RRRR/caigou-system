@@ -103,11 +103,13 @@
     meta: {}, config: { pwHash: '' },
     baseProducts: [], baseSuppliers: [],
     products: [], suppliers: [], supByName: {}, hay: [],
+    orders: [], orderHay: [], ordersByName: {},
     custom: { suppliers: {}, products: {}, delSuppliers: [], delProducts: [] },
     fav: [], list: [], recent: [],
     route: 'search', q: '', showN: PAGE_SIZE,
     supQ: '', show: { sup: '', category: '' }, sort: 'default', pageN: 1, prodQ: '',
     adminTab: 'sync', adminProdQ: '',
+    ordQ: '', ordMonth: '', ordSort: 'date', ordOnlySup: false, ordN: 1,
     pendingSheet: null
   };
 
@@ -123,9 +125,11 @@
       fetchJSON('assets/data/products.json'),
       fetchJSON('assets/data/suppliers.json'),
       fetchJSON('assets/data/meta.json').catch(function () { return {}; }),
-      fetchJSON('assets/data/config.json').catch(function () { return { pwHash: '' }; })
+      fetchJSON('assets/data/config.json').catch(function () { return { pwHash: '' }; }),
+      fetchJSON('assets/data/orders.json').catch(function () { return []; })
     ]).then(function (arr) {
       S.baseProducts = arr[0]; S.baseSuppliers = arr[1]; S.meta = arr[2] || {}; S.config = arr[3] || { pwHash: '' };
+      S.orders = arr[4] || [];
       S.custom = store(K_CUSTOM) || { suppliers: {}, products: {}, delSuppliers: [], delProducts: [] };
       S.fav = store(K_FAV) || []; S.list = store(K_LIST) || []; S.recent = store(K_RECENT) || [];
       rebuild();
@@ -163,6 +167,21 @@
       if (S.supByName[p.supplier]) S.supByName[p.supplier].productCount++;
     }
     sups.forEach(function (s) { if (!s.productCount) { var n = 0; prods.forEach(function (p) { if (p.supplier === s.name) n++; }); s.productCount = n; } });
+    // 订单台账索引
+    S.orderHay = new Array(S.orders.length); S.ordersByName = {};
+    for (i = 0; i < S.orders.length; i++) {
+      var o = S.orders[i];
+      S.orderHay[i] = [o.product, o.customer, o.orderNo, o.supplier || '', o.date || '', o.month ? (o.month + '月') : ''].join(' ').toLowerCase();
+      var key = orderKey(o.product);
+      if (key) { (S.ordersByName[key] = S.ordersByName[key] || []).push(o); }
+    }
+  }
+  function orderKey(s) {
+    var t = String(s || '').toLowerCase();
+    var drop = ' 　（）()【】[]·,，.。/-_';
+    var out = '';
+    for (var i = 0; i < t.length; i++) { if (drop.indexOf(t.charAt(i)) < 0) out += t.charAt(i); }
+    return out.replace(/([×x*]?[0-9]+)$/, '');
   }
 
   /* ================= 登录 ================= */
@@ -274,7 +293,7 @@
       '<div style="display:flex;align-items:flex-start;gap:8px">' +
         '<div style="flex:1;min-width:0">' +
           '<div class="sname">' + highlight(s.name, q || '') + '</div>' +
-          '<div class="meta" style="margin-top:6px">' + tag(s.type || '供应商', 'gold') + (s.category ? tag(s.category, '') : '') + (s.taxType ? tag(s.taxType, 'gray') : '') + '</div>' +
+          '<div class="meta" style="margin-top:6px">' + tag(s.type || '供应商', 'gold') + (s.category ? tag(s.category, '') : '') + (s.taxType ? tag(s.taxType, 'gray') : '') + (s.ordersCount ? tag('实采 ' + s.ordersCount + ' 笔', 'ok') : '') + '</div>' +
         '</div>' +
         (cnt ? '<button class="btn gold sm" data-act="supProducts" data-sup="' + esc(s.name) + '">' + cnt + ' 条报价 ›</button>' : '') +
       '</div>' +
@@ -306,13 +325,13 @@
         '<div>' +
           '<h1>瑞呈采购系统</h1>' +
           '<div class="slogan">瑞气盈门 · 呈献祥福</div>' +
-          '<div class="sub">深圳市瑞呈礼品有限公司 · 采购比价 / 供应商查询</div>' +
+          '<div class="sub">深圳市瑞呈礼品有限公司 · 采购比价 / 供应商查询 · 数据更新 ' + esc(m.updatedAt || '—') + '</div>' +
         '</div>' +
       '</div>' +
       '<div class="stats">' +
         '<div class="stat"><b>' + S.suppliers.length + '</b><span>供应商</span></div>' +
-        '<div class="stat"><b>' + S.products.length.toLocaleString() + '</b><span>条采购价</span></div>' +
-        '<div class="stat"><b>' + esc((m.updatedAt || '—').slice(5)) + '</b><span>更新日期</span></div>' +
+        '<div class="stat"><b>' + S.products.length.toLocaleString() + '</b><span>条报价</span></div>' +
+        '<div class="stat"><b>' + (S.orders.length ? (m.orderCount || S.orders.length) : 0) + '</b><span>实采订单</span></div>' +
       '</div>' +
       '<div class="searchwrap"><div class="searchbox">' +
         '<span class="si">⌕</span>' +
@@ -346,6 +365,14 @@
       html += '<div class="chips">' + S.suppliers.filter(function (s) { return s.productCount > 0; }).map(function (s) {
         return '<button class="chip plain" data-act="supProducts" data-sup="' + esc(s.name) + '">' + esc(s.short || s.name) + ' · ' + s.productCount + '</button>';
       }).join('') + '</div>';
+      if (S.orders.length) {
+        html += '<div class="card" style="margin-top:14px;background:linear-gradient(135deg,#fffaf0,#fdf2df);border-color:#ead7a6">' +
+          '<div style="display:flex;align-items:center;gap:10px">' +
+            '<div style="flex:1;min-width:0"><b style="color:#7c1710;font-size:15px">🧾 订单台账 · 实际采购订单</b>' +
+            '<div style="font-size:12px;color:#8a6a1c;margin-top:3px">' + (m.orderCount || 0) + ' 单 · 采购成本 ¥' + money((m.orderCost || 0) / 10000) + '万 · 毛利 ¥' + money((m.orderProfit || 0) / 10000) + '万 · 查真实成交价与供货商</div></div>' +
+            '<button class="btn red sm" data-act="goOrders">查看 ›</button>' +
+          '</div></div>';
+      }
       html += '<div class="section-title">热门搜索</div>';
       html += '<div class="chips">' + ['保温杯', '钛杯', '四件套', '月饼', '坚果', '茶叶', '充电宝', '行李箱', '毛巾', '燕窝', '大米', '食用油', '蓝牙耳机', '电风扇', '家清', '立白'].map(function (c) {
         return '<button class="chip plain" data-act="kw" data-kw="' + esc(c) + '">' + esc(c) + '</button>';
@@ -421,6 +448,94 @@
     if (!all.length) html += '<div class="empty"><span class="big">🏷</span>没有符合条件的报价</div>';
     html += shown.map(function (p) { return productCard(p, S.prodQ); }).join('');
     if (all.length > shown.length) html += '<div class="more-wrap"><button class="btn gold block" data-act="moreProd">加载更多（还有 ' + (all.length - shown.length) + ' 条）</button></div>';
+    return html;
+  }
+
+  /* ================= 视图：订单台账（实际采购订单） ================= */
+  function filteredOrders() {
+    var q = S.ordQ || '', m = S.ordMonth || '', onlySup = S.ordOnlySup;
+    var tk = tokens(q);
+    var out = [];
+    for (var i = 0; i < S.orders.length; i++) {
+      var o = S.orders[i];
+      if (m && String(o.month) !== String(m)) continue;
+      if (onlySup && !o.supplier) continue;
+      if (tk.length) {
+        var h = S.orderHay[i], ok = true;
+        for (var j = 0; j < tk.length; j++) if (h.indexOf(tk[j]) < 0) { ok = false; break; }
+        if (!ok) continue;
+      }
+      out.push(o);
+    }
+    if (S.ordSort === 'priceDesc') out.sort(function (a, b) { return (b.price || 0) - (a.price || 0); });
+    else if (S.ordSort === 'priceAsc') out.sort(function (a, b) { return (a.price || 0) - (b.price || 0); });
+    else out.sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
+    return out;
+  }
+  function orderCard(o, q) {
+    var sup = o.supplier ? (S.supByName[o.supplier] || { name: o.supplier }) : null;
+    var margin = (o.saleAmount != null && o.totalCost) ? (o.saleAmount - o.totalCost) : null;
+    return '<div class="card pcard ocard" data-oid="' + esc(o.id) + '">' +
+      '<div class="pcard-head">' +
+        '<div class="pcard-name">' + highlight(o.product, q || '') + '</div>' +
+        '<div class="pricebox">' +
+          (o.price != null ? '<div class="p">¥<small></small>' + money(o.price) + '</div><div class="lbl">采购单价</div>' : '<div class="p" style="font-size:14px;color:#94806f">未填单价</div>') +
+          (o.salePrice != null ? '<div class="retail" style="text-decoration:none">售价 ¥' + money(o.salePrice) + '</div>' : '') +
+        '</div>' +
+      '</div>' +
+      '<div class="meta">' +
+        (o.date ? tag(o.date, 'gray') : '') +
+        (o.orderNo ? tag('单号 ' + o.orderNo, 'gray') : '') +
+        (o.customer ? tag(o.customer, '') : '') +
+        (sup ? tag('供货 ' + sup.name, 'gold') : '') +
+      '</div>' +
+      '<div class="kv" style="display:flex;flex-wrap:wrap;gap:4px 14px">' +
+        (o.qty != null ? '<span><b>数量</b> ' + money(o.qty) + '</span>' : '') +
+        (o.amount != null ? '<span><b>采购额</b> ¥' + money(o.amount) + '</span>' : '') +
+        (o.freight ? '<span><b>运费</b> ¥' + money(o.freight) + '</span>' : '') +
+        (o.saleAmount != null ? '<span><b>销售额</b> ¥' + money(o.saleAmount) + '</span>' : '') +
+        (margin != null ? '<span style="color:#2f7d4f"><b>毛利</b> ¥' + money(margin) + '</span>' : '') +
+        (o.delivery ? '<span><b>配送</b> ' + esc(o.delivery) + '</span>' : '') +
+      '</div>' +
+      '<div class="actions">' +
+        (sup && sup.phone ? '<a class="btn red sm" href="tel:' + esc(sup.phone) + '" data-act="stop">📞 ' + esc(sup.contact || '联系') + ' ' + esc(sup.phone) + '</a>'
+          : (sup ? '<button class="btn gold sm" data-act="sup" data-sup="' + esc(sup.name) + '">🏢 ' + esc(sup.short || sup.name) + '</button>' : '<span class="tag gray">供应商待补</span>')) +
+        '<span class="spacer"></span>' +
+        '<button class="btn sm" data-act="copyOrder">复制</button>' +
+        '<button class="btn sm" data-act="orderToProd" data-pname="' + esc(o.product) + '">查同类报价</button>' +
+      '</div>' +
+    '</div>';
+  }
+  function viewOrders() {
+    var m = S.meta || {};
+    var list = filteredOrders();
+    var months = [];
+    S.orders.forEach(function (o) { if (o.month && months.indexOf(String(o.month)) < 0) months.push(String(o.month)); });
+    months.sort(function (a, b) { return (parseInt(b, 10) || 0) - (parseInt(a, 10) || 0); });
+    var html = '<div class="card" style="background:linear-gradient(135deg,#7c1710,#a8261b);border:0;color:#fff8e8">' +
+      '<div style="display:flex;align-items:center;gap:8px"><div style="flex:1"><b style="font-size:16px">订单台账 · 实际采购订单</b>' +
+      '<div style="font-size:11.5px;color:#f7e7bd;margin-top:2px">来源：《瑞呈订单台账系统1218.xlsx》成本明细表 / 销售明细表</div></div></div>' +
+      '<div class="stats grid4" style="margin-top:12px">' +
+        '<div class="stat"><b>' + (m.orderCount || 0) + '</b><span>订单数</span></div>' +
+        '<div class="stat"><b>' + money((m.orderCost || 0) / 10000) + '万</b><span>采购成本</span></div>' +
+        '<div class="stat"><b>' + money((m.orderSale || 0) / 10000) + '万</b><span>销售额(已关联)</span></div>' +
+        '<div class="stat"><b>' + money((m.orderProfit || 0) / 10000) + '万</b><span>毛利(已关联)</span></div>' +
+      '</div></div>' +
+      '<div class="toolbar">' +
+        '<input type="search" id="ordQ" placeholder="搜产品 / 客户 / 订单号 / 供应商…" value="' + esc(S.ordQ || '') + '" style="flex:1;min-width:160px">' +
+        '<select id="ordMonth"><option value="">全部月份</option>' + months.map(function (x) { return '<option value="' + x + '"' + (String(S.ordMonth) === x ? ' selected' : '') + '>' + x + ' 月</option>'; }).join('') + '</select>' +
+        '<select id="ordSort">' +
+          '<option value="date"' + (S.ordSort === 'date' ? ' selected' : '') + '>按日期</option>' +
+          '<option value="priceDesc"' + (S.ordSort === 'priceDesc' ? ' selected' : '') + '>采购单价 高→低</option>' +
+          '<option value="priceAsc"' + (S.ordSort === 'priceAsc' ? ' selected' : '') + '>采购单价 低→高</option>' +
+        '</select>' +
+        '<button class="chip plain' + (S.ordOnlySup ? ' on' : '') + '" data-act="ordOnlySup" style="padding:8px 12px">只看有供应商</button>' +
+      '</div>' +
+      '<div class="list-head">共 <b>' + list.length + '</b> 条采购明细' + (S.ordQ ? ' · 关键词「' + esc(S.ordQ) + '」' : '') + '</div>';
+    if (!list.length) html += '<div class="empty"><span class="big">🧾</span>没有匹配的采购订单</div>';
+    var shown = list.slice(0, S.ordN * PAGE_SIZE);
+    html += shown.map(function (o) { return orderCard(o, S.ordQ); }).join('');
+    if (list.length > shown.length) html += '<div class="more-wrap"><button class="btn gold block" data-act="moreOrd">加载更多（还有 ' + (list.length - shown.length) + ' 条）</button></div>';
     return html;
   }
 
@@ -562,7 +677,7 @@
     var h = (location.hash || '#/search').replace(/^#\/?/, '');
     var parts = h.split('?')[0].split('/');
     var r = parts[0] || 'search';
-    if (['search', 'suppliers', 'products', 'list', 'fav', 'admin'].indexOf(r) < 0) r = 'search';
+    if (['search', 'suppliers', 'products', 'orders', 'list', 'fav', 'admin'].indexOf(r) < 0) r = 'search';
     return r;
   }
   function render() {
@@ -573,6 +688,7 @@
     if (S.route === 'search') view = viewSearch();
     else if (S.route === 'suppliers') view = viewSuppliers();
     else if (S.route === 'products') view = viewProducts();
+    else if (S.route === 'orders') view = viewOrders();
     else if (S.route === 'fav') view = viewFav();
     else if (S.route === 'list') view = viewList();
     else view = viewAdmin();
@@ -657,10 +773,44 @@
       (p.barcode ? line('条码', '<span class="mono">' + esc(p.barcode) + '</span> <button class="copy-inline" data-act="copyText" data-text="' + esc(p.barcode) + '">复制</button>') : '') +
       (p.note ? line('说明', esc(p.note)) : '') +
       (p.link ? line('商品链接', '<a href="' + esc(p.link) + '" target="_blank" rel="noopener" style="color:#8c1c13;word-break:break-all">打开链接 ↗</a>') : '') +
+      (function () {
+        var recs = S.ordersByName[orderKey(p.name)] || [];
+        if (!recs.length) return '';
+        return '<div class="info-line" style="display:block"><div style="color:#94806f;font-size:12px;margin-bottom:4px">实际采购记录（订单台账，' + recs.length + ' 笔）</div>' +
+          recs.slice(0, 6).map(function (o) {
+            return '<div style="font-size:12.5px;padding:3px 0;color:#5b443c">' + esc(o.date || '') + ' · ' + esc(o.customer || '') + ' · <b style="color:#8c1c13">¥' + money(o.price) + '</b> × ' + money(o.qty) +
+              (o.supplier ? ' · ' + esc(o.supplier) : '') + '</div>';
+          }).join('') + '</div>';
+      })() +
       '<div class="info-line"><span class="k">供应商</span><span class="v">' + esc(s.name || p.supplier) + (s.contact ? ' · ' + esc(s.contact) : '') + (s.phone ? ' · <a href="tel:' + esc(s.phone) + '" style="color:#8c1c13;font-weight:700">' + esc(s.phone) + '</a>' : '') + '</span></div>' +
       '<div class="row-btns">' +
         (s.phone ? '<a class="btn red" style="flex:1;justify-content:center" href="tel:' + esc(s.phone) + '">📞 联系供应商</a>' : '<button class="btn gold" style="flex:1;justify-content:center" data-act="sup" data-sup="' + esc(p.supplier) + '">供应商资料</button>') +
         '<button class="btn" data-act="listFromSheet" data-id="' + esc(p.id) + '">+ 询价</button>' +
+        '<button class="btn" data-act="closeSheet">关闭</button>' +
+      '</div>'
+    );
+  }
+
+  function findOrder(id) { for (var i = 0; i < S.orders.length; i++) if (S.orders[i].id === id) return S.orders[i]; return null; }
+  function sheetOrder(id) {
+    var o = findOrder(id); if (!o) return;
+    var sup = o.supplier ? (S.supByName[o.supplier] || { name: o.supplier }) : null;
+    openSheet(
+      '<h3 style="font-size:16px">' + esc(o.product) + '</h3>' +
+      '<div class="sub">' + esc(o.customer || '') + ' · 订单号 ' + esc(o.orderNo || '—') + ' · ' + esc(o.date || '') + '</div>' +
+      line('采购单价', '<b style="color:#8c1c13;font-size:18px">¥' + money(o.price) + '</b> <span style="color:#94806f;font-size:12px">实际成交</span>') +
+      (o.qty != null ? line('数量', money(o.qty)) : '') +
+      (o.amount != null ? line('采购金额', '¥' + money(o.amount)) : '') +
+      (o.freight ? line('运费', '¥' + money(o.freight)) : '') +
+      (o.extra ? line('附加杂费', '¥' + money(o.extra)) : '') +
+      (o.totalCost != null ? line('整单总成本', '¥' + money(o.totalCost)) : '') +
+      line('供货商', sup ? esc(sup.name) + (sup.phone ? ' · <a href="tel:' + esc(sup.phone) + '" style="color:#8c1c13;font-weight:700">' + esc(sup.phone) + '</a>' : ' <span style="color:#94806f;font-size:12px">（联系方式待补充）</span>') : '<span style="color:#94806f">台账未填写供货商</span>') +
+      (o.salePrice != null ? line('销售单价', '¥' + money(o.salePrice) + (o.saleAmount != null ? '（销售额 ¥' + money(o.saleAmount) + '）' : '')) : '') +
+      ((o.saleAmount != null && o.totalCost != null) ? line('订单毛利', '<b style="color:#2f7d4f">¥' + money(o.saleAmount - o.totalCost) + '</b>') : '') +
+      (o.delivery ? line('配送进度', esc(o.delivery)) : '') +
+      '<div class="row-btns">' +
+        (sup && sup.phone ? '<a class="btn red" style="flex:1;justify-content:center" href="tel:' + esc(sup.phone) + '">📞 联系供货商</a>' : '') +
+        '<button class="btn gold" style="flex:1;justify-content:center" data-act="orderToProd" data-pname="' + esc(o.product) + '">查同类报价</button>' +
         '<button class="btn" data-act="closeSheet">关闭</button>' +
       '</div>'
     );
@@ -767,6 +917,22 @@
     var card = t.closest('.card');
     var pid = t.getAttribute('data-id') || (card ? card.getAttribute('data-id') : null);
 
+    if (act === 'goOrders') { location.hash = '#/orders'; return; }
+    if (act === 'moreOrd') { S.ordN++; render(); return; }
+    if (act === 'ordOnlySup') { S.ordOnlySup = !S.ordOnlySup; S.ordN = 1; render(); return; }
+    if (act === 'copyOrder') {
+      var oc = t.closest('.ocard'); var oo = oc ? findOrder(oc.getAttribute('data-oid')) : null;
+      if (oo) copyText([oo.product, oo.customer, oo.date, '单号 ' + (oo.orderNo || ''), '¥' + money(oo.price) + ' × ' + money(oo.qty), oo.supplier ? '供货 ' + oo.supplier : ''].filter(Boolean).join(' | '));
+      return;
+    }
+    if (act === 'orderToProd') {
+      var nm = t.getAttribute('data-pname') || '';
+      S.show = { sup: '', category: '' }; S.pageN = 1; S.sort = 'default'; S.prodQ = nm;
+      if (!filteredProducts().length) S.prodQ = nm.slice(0, 2);
+      closeSheet();
+      if (S.route !== 'products') location.hash = '#/products'; else render();
+      scrollTo(0, 0); return;
+    }
     if (act === 'kw') { S.q = t.getAttribute('data-kw'); S.showN = PAGE_SIZE; if (S.route !== 'search') location.hash = '#/search'; else { render(); scrollTo(0, 0); } return; }
     if (act === 'more') { S.showN += PAGE_SIZE; render(); return; }
     if (act === 'moreProd') { S.pageN++; render(); return; }
@@ -920,6 +1086,7 @@
     }
     if (id === 'supQ') { S.supQ = el.value; clearTimeout(window._st); window._st = setTimeout(function () { _keepFocus = { id: 'supQ', pos: el.selectionStart }; render(); }, 220); return; }
     if (id === 'prodQ') { S.prodQ = el.value; S.pageN = 1; clearTimeout(window._pt); window._pt = setTimeout(function () { _keepFocus = { id: 'prodQ', pos: el.selectionStart }; render(); }, 220); return; }
+    if (id === 'ordQ') { S.ordQ = el.value; S.ordN = 1; clearTimeout(window._ot); window._ot = setTimeout(function () { _keepFocus = { id: 'ordQ', pos: el.selectionStart }; render(); }, 220); return; }
     if (id === 'adminProdQ') { S.adminProdQ = el.value; clearTimeout(window._at); window._at = setTimeout(function () { _keepFocus = { id: 'adminProdQ', pos: el.selectionStart }; render(); }, 220); return; }
     if (el.getAttribute('data-act') === 'qtyInput') {
       var row = el.closest('.litem'); var pid2 = row.getAttribute('data-id'); var v = Math.max(1, parseInt(el.value, 10) || 1);
@@ -932,6 +1099,8 @@
     if (id === 'fSup') { S.show.sup = el.value; S.show.category = ''; S.pageN = 1; render(); }
     if (id === 'fCat') { S.show.category = el.value; S.pageN = 1; render(); }
     if (id === 'fSort') { S.sort = el.value; render(); }
+    if (id === 'ordMonth') { S.ordMonth = el.value; S.ordN = 1; render(); }
+    if (id === 'ordSort') { S.ordSort = el.value; render(); }
     if (el.getAttribute('data-act') === 'qtyInput') { render(); }
   });
   document.addEventListener('keydown', function (ev) {
@@ -943,6 +1112,8 @@
     if (ev.target.closest('[data-act]') || ev.target.closest('a')) return;
     var card = ev.target.closest('.pcard');
     if (!card) return;
+    var oid = card.getAttribute('data-oid');
+    if (oid) { S.recentOrder = oid; sheetOrder(oid); return; }
     var id = card.getAttribute('data-id'); if (!id) return;
     S.recent = [id].concat(S.recent.filter(function (x) { return x !== id; })).slice(0, 6); store(K_RECENT, S.recent);
     sheetProduct(id);
